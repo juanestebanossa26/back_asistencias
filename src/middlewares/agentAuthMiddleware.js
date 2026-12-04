@@ -1,6 +1,8 @@
+const { getAgentApiKey } = require('../config/secrets');
+
 const agentAuthMiddleware = (req, res, next) => {
   const agentKey = req.headers['x-agent-key'];
-  const configuredKey = process.env.AGENT_API_KEY || 'sst_agent_secure_key_2026_xyz987';
+  const configuredKey = getAgentApiKey();
 
   if (!agentKey) {
     return res.status(401).json({

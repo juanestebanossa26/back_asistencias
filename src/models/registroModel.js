@@ -1,5 +1,12 @@
 const db = require('../config/db');
 
+function toMysqlDate(value, fallback = null) {
+  if (!value) return fallback;
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? fallback : value;
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? fallback : parsed;
+}
+
 class RegistroModel {
   static async create({
     id_equipo,
@@ -11,6 +18,9 @@ class RegistroModel {
     veces_pospuesta = 0,
     molestia_reportada = 'NINGUNA'
   }) {
+    const fechaInicioDate = toMysqlDate(fecha_inicio, new Date());
+    const fechaFinDate = toMysqlDate(fecha_fin, null);
+
     const [result] = await db.query(
       `INSERT INTO registros_pausas 
        (id_equipo, id_horario, usuario_windows, fecha_inicio, fecha_fin, estado, veces_pospuesta, molestia_reportada)
@@ -19,8 +29,8 @@ class RegistroModel {
         id_equipo,
         id_horario || null,
         usuario_windows,
-        fecha_inicio,
-        fecha_fin || null,
+        fechaInicioDate,
+        fechaFinDate,
         estado,
         veces_pospuesta || 0,
         molestia_reportada || 'NINGUNA'
@@ -59,11 +69,14 @@ class RegistroModel {
           continue; // No se puede asociar registro sin equipo
         }
 
+        const fechaInicioDate = toMysqlDate(reg.fecha_inicio, new Date());
+        const fechaFinDate = toMysqlDate(reg.fecha_fin, null);
+
         // Verificar si ya existe un registro idéntico por equipo, fecha_inicio y usuario
         const [existe] = await connection.query(
           `SELECT id FROM registros_pausas 
            WHERE id_equipo = ? AND fecha_inicio = ? AND usuario_windows = ? LIMIT 1`,
-          [equipoId, reg.fecha_inicio, reg.usuario_windows]
+          [equipoId, fechaInicioDate, reg.usuario_windows]
         );
 
         if (existe.length > 0) {
@@ -79,8 +92,8 @@ class RegistroModel {
             equipoId,
             reg.id_horario || null,
             reg.usuario_windows,
-            reg.fecha_inicio,
-            reg.fecha_fin || null,
+            fechaInicioDate,
+            fechaFinDate,
             reg.estado,
             reg.veces_pospuesta || 0,
             reg.molestia_reportada || 'NINGUNA'

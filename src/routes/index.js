@@ -1,4 +1,5 @@
 const express = require('express');
+const db = require('../config/db');
 const authRoutes = require('./authRoutes');
 const departamentoRoutes = require('./departamentoRoutes');
 const rutinaRoutes = require('./rutinaRoutes');
@@ -17,10 +18,21 @@ router.use('/equipos', equipoRoutes);
 router.use('/reportes', reporteRoutes);
 router.use('/agent', agentRoutes);
 
-// Health check endpoint
-router.get('/health', (req, res) => {
+// Health check endpoint (incluye estado de conexión a MySQL)
+router.get('/health', async (req, res) => {
+  let dbConnected = false;
+  let dbError = null;
+  try {
+    await db.query('SELECT 1');
+    dbConnected = true;
+  } catch (err) {
+    dbError = err.message;
+  }
+
   res.status(200).json({
-    status: 'healthy',
+    status: dbConnected ? 'healthy' : 'degraded',
+    database: dbConnected ? 'connected' : 'disconnected',
+    ...(dbError && process.env.NODE_ENV !== 'production' ? { db_error: dbError } : {}),
     service: 'SST Pausas Activas API',
     timestamp: new Date().toISOString()
   });

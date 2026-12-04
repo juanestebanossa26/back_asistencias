@@ -1,6 +1,7 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const AdminModel = require('../models/adminModel');
+const { getJwtSecret } = require('../config/secrets');
 
 class AuthController {
   static async login(req, res, next) {
@@ -33,7 +34,7 @@ class AuthController {
 
       const token = jwt.sign(
         payload,
-        process.env.JWT_SECRET || 'super_secret_jwt_sst_token_2026_pausas_activas_segura',
+        getJwtSecret(),
         { expiresIn: process.env.JWT_EXPIRES_IN || '8h' }
       );
 

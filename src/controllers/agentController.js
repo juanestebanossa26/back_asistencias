@@ -63,7 +63,11 @@ class AgentController {
       // Obtener horarios y rutinas de su departamento
       let horarios = [];
       if (equipo.id_departamento) {
-        horarios = await HorarioModel.getByDepartamento(equipo.id_departamento);
+        const rawHorarios = await HorarioModel.getByDepartamento(equipo.id_departamento);
+        horarios = rawHorarios.map((h) => ({
+          ...h,
+          activo: Boolean(h.activo)
+        }));
       }
 
       // Generar hash SHA-256 del PIN de emergencia para validación offline segura

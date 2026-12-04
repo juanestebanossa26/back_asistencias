@@ -8,14 +8,22 @@ const { generalLimiter } = require('./middlewares/rateLimiter');
 
 const app = express();
 
+// Confiar en proxy inverso (Render, Koyeb, Nginx) para que express-rate-limit lea la IP real
+app.set('trust proxy', 1);
+
 // Cabeceras de seguridad HTTP con Helmet
 app.use(helmet({
   crossOriginResourcePolicy: false // Permite servir imágenes/GIFs a través de dominios
 }));
 
-// Configuración permisiva de CORS para soportar acceso desde cualquier origen o puerto
+// Configuración de CORS controlada por variable de entorno CORS_ORIGIN
+const rawCorsOrigin = (process.env.CORS_ORIGIN || '*').trim();
+const corsOrigin = rawCorsOrigin === '*'
+  ? '*'
+  : rawCorsOrigin.split(',').map(o => o.trim()).filter(Boolean);
+
 app.use(cors({
-  origin: '*',
+  origin: corsOrigin,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'x-agent-key']
 }));
